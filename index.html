@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line Follower</title>
+<style>
+  body{font-family:sans-serif;max-width:420px;margin:auto;padding:12px;background:#111;color:#eee}
+  button{font-size:20px;padding:12px;border:0;border-radius:8px;background:#333;color:#fff}
+  .baris{display:grid;grid-template-columns:60px 60px 1fr 60px;gap:8px;align-items:center;margin:10px 0}
+  input{font-size:20px;width:100%;box-sizing:border-box;text-align:center;padding:10px}
+  .penuh{width:100%;margin:6px 0}
+  h3{margin:18px 0 6px;border-top:1px solid #333;padding-top:12px}
+  select{font-size:18px;padding:8px}
+  .cp{display:flex;gap:6px;margin:6px 0;align-items:center}
+  canvas,meter{width:100%}
+  pre{background:#000;padding:8px;height:120px;overflow:auto}
+</style>
+</head>
+<body>
+<h2>Line Follower</h2>
+<button class="penuh" id="sambung">Sambungkan USB</button>
+<div id="kontrol"></div>
+<button class="penuh" id="kirim">Kirim semua</button>
+<button class="penuh" id="start" style="background:#176b2c">START</button>
+<button class="penuh" id="stop" style="background:#a32020">STOP</button>
+<button class="penuh" id="simpanRobot">Simpan ke robot</button>
+
+<h3>Sensor</h3>
+<button class="penuh" id="cal">Kalibrasi (geser robot 5 detik)</button>
+<button class="penuh" id="sens">Lihat sensor</button>
+<div id="bar"></div>
+
+<h3>Motor dan baterai</h3>
+<button class="penuh" id="motor">Tes motor (angkat robot!)</button>
+<button class="penuh" id="batt">Cek baterai: <span id="volt">-</span></button>
+
+<h3>Rencana lintasan</h3>
+<input type="file" id="foto" accept="image/*">
+<p>Ketuk foto di tiap persimpangan, sesuai urutan.</p>
+<canvas id="peta" width="0" height="0"></canvas>
+<div id="rencana"></div>
+<button class="penuh" id="tambahCp">+ Checkpoint</button>
+<button class="penuh" id="kirimPlan">Kirim rencana</button>
+
+<h3>Catatan</h3>
+<pre id="log"></pre>
+<script>
+const $ = id => document.getElementById(id);
+// [kode, nama, nilai awal, langkah]
+const DATA = [['P','P',1,0.1], ['I','I',0,0.01], ['D','D',0,0.1], ['V','Cepat',100,5]];
+let usb, masuk, keluar;
+
+const log = t => { $('log').textContent += t + '\n'; $('log').scrollTop = 1e9; };
+
+async function kirim(teks) {
+  if (!usb) return log('(belum tersambung) ' + teks);
+  try {
+    await usb.transferOut(keluar, new TextEncoder().encode(teks + '\n'));
+    log('> ' + teks);
+  } catch (e) { log('Gagal kirim: ' + e.message); }
+}
+
+for (const [kode, nama, awal, langkah] of DATA) {
+  const d = document.createElement('div');
+  d.className = 'baris';
+  d.innerHTML = `<b>${nama}</b><button>-</button><input id="${kode}" type="number" step="${langkah}"><button>+</button>`;
+  $('kontrol').append(d);
+  const isi = $(kode), [kurang, tambah] = d.querySelectorAll('button');
+  try { isi.value = localStorage.getItem(kode) ?? awal; } catch { isi.value = awal; }
+  const ubah = arah => {
+    isi.value = Math.max(0, +(+isi.value + arah * langkah).toFixed(3));
+    simpan();
+  };
+  const simpan = () => {
+    try { localStorage.setItem(kode, isi.value); } catch {}
+    kirim(kode + '=' + isi.value);
+  };
+  kurang.onclick = () => ubah(-1);
+  tambah.onclick = () => ubah(1);
+  isi.onchange = simpan;
+}
+
+function terima(b) {
+  if (b.startsWith('S:')) {
+    $('bar').innerHTML = b.slice(2).split(',').map(v => `<meter max="1000" value="${+v}"></meter>`).join('');
+  } else if (b.startsWith('B:')) {
+    $('volt').textContent = b.slice(2) + ' V';
+  } else if (b.startsWith('C:')) {
+    b.slice(2).split(',').forEach((v, n) => $(DATA[n][0]).value = +v);
+  } else if (b) log(b);
+}
+
+async function baca(alat) {
+  let sisa = '';
+  const dec = new TextDecoder();
+  try {
+    while (usb === alat) {
+      const r = await alat.transferIn(masuk, 64);
+      const baris = (sisa + dec.decode(r.data)).split('\n');
+      sisa = baris.pop();
+      baris.forEach(b => terima(b.trim()));
+    }
+  } catch { usb = null; log('USB terputus'); }
+}
+
+$('sambung').onclick = async () => {
+  if (!navigator.usb) return log('WebUSB tidak tersedia. Buka di Chrome lewat alamat https.');
+  try {
+    const alat = await navigator.usb.requestDevice({ filters: [] });
+    await alat.open();
+    if (!alat.configuration) await alat.selectConfiguration(1);
+    const daftar = alat.configuration.interfaces;
+    const data = daftar.find(i => i.alternate.interfaceClass === 10);
+    const atur = daftar.find(i => i.alternate.interfaceClass === 2);
+    if (!data || !atur) throw new Error('Alat ini bukan USB CDC');
+    await alat.claimInterface(atur.interfaceNumber);
+    await alat.claimInterface(data.interfaceNumber);
+    // kecepatan 115200, 8N1 (perlu untuk Arduino)
+    await alat.controlTransferOut({ requestType: 'class', recipient: 'interface',
+      request: 0x20, value: 0, index: atur.interfaceNumber },
+      new Uint8Array([0, 0xC2, 1, 0, 0, 0, 8]));
+    // beri tahu robot bahwa HP sudah siap (DTR)
+    await alat.controlTransferOut({ requestType: 'class', recipient: 'interface',
+      request: 0x22, value: 1, index: atur.interfaceNumber });
+    const ep = data.alternate.endpoints;
+    masuk = ep.find(e => e.direction === 'in').endpointNumber;
+    keluar = ep.find(e => e.direction === 'out').endpointNumber;
+    usb = alat;
+    log('Tersambung: ' + (alat.productName || 'robot'));
+    baca(alat);
+    setTimeout(() => kirim('GET'), 2000); // Arduino restart saat disambung
+  } catch (e) { log('Gagal: ' + e.message); }
+};
+
+$('kirim').onclick = async () => {
+  for (const [kode] of DATA) await kirim(kode + '=' + $(kode).value);
+};
+$('start').onclick = () => kirim('START');
+$('stop').onclick = () => kirim('STOP');
+for (const [id, cmd] of [['simpanRobot','SAVE'], ['cal','CAL'], ['sens','SENS'], ['motor','MOTOR'], ['batt','BATT']])
+  $(id).onclick = () => kirim(cmd);
+
+// rencana lintasan
+let rencana = [], gambar;
+try { rencana = JSON.parse(localStorage.getItem('rencana')) || []; } catch {}
+const simpanRencana = () => { try { localStorage.setItem('rencana', JSON.stringify(rencana)); } catch {} };
+
+function tampil() {
+  $('rencana').innerHTML = '';
+  rencana.forEach((c, n) => {
+    const d = document.createElement('div');
+    d.className = 'cp';
+    d.innerHTML = `<b>${n + 1}</b><select><option value="L">Lurus</option><option value="K">Kiri</option>
+      <option value="R">Kanan</option><option value="S">Stop</option></select>
+      <input type="number" min="0" max="255"><button>x</button>`;
+    const sel = d.querySelector('select'), inp = d.querySelector('input');
+    sel.value = c.a; inp.value = c.v;
+    sel.onchange = () => { c.a = sel.value; simpanRencana(); };
+    inp.onchange = () => { c.v = inp.value; simpanRencana(); };
+    d.querySelector('button').onclick = () => { rencana.splice(n, 1); tampil(); };
+    $('rencana').append(d);
+  });
+  simpanRencana();
+  lukis();
+}
+
+function lukis() {
+  if (!gambar) return;
+  const c = $('peta'), g = c.getContext('2d');
+  g.drawImage(gambar, 0, 0, c.width, c.height);
+  g.font = 'bold 22px sans-serif';
+  rencana.forEach(({ t }, n) => {
+    if (!t) return;
+    g.fillStyle = 'red'; g.beginPath(); g.arc(t.x, t.y, 16, 0, 7); g.fill();
+    g.fillStyle = 'white'; g.fillText(n + 1, t.x - 7, t.y + 8);
+  });
+}
+
+function tambahCp(t) {
+  if (rencana.length >= 20) return log('Maksimal 20 checkpoint');
+  rencana.push({ a: 'L', v: $('V').value, t });
+  tampil();
+}
+$('tambahCp').onclick = () => tambahCp();
+
+$('foto').onchange = e => {
+  if (!e.target.files[0]) return;
+  const img = new Image();
+  img.onload = () => {
+    gambar = img;
+    rencana.forEach(c => delete c.t);
+    $('peta').width = 600;
+    $('peta').height = 600 * img.height / img.width;
+    lukis();
+  };
+  img.src = URL.createObjectURL(e.target.files[0]);
+};
+$('peta').onclick = e => {
+  const c = $('peta'), k = c.getBoundingClientRect();
+  tambahCp({ x: (e.clientX - k.left) * c.width / k.width, y: (e.clientY - k.top) * c.height / k.height });
+};
+$('kirimPlan').onclick = () => kirim('PLAN=' + rencana.map(c => c.a + c.v).join(','));
+tampil();
+</script>
+</body>
+</html>
