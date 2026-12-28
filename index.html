@@ -3,342 +3,356 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Robot Control · Industrial UI</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>PID Control System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --bg:#0a0f0a; --bg2:#0f1610; --card:#121a13; --card2:#162019;
-  --accent:#22c55e; --accent2:#16a34a; --accent-glow:rgba(34,197,94,.15);
-  --text:#e8ece8; --text2:#8a968a; --text3:#5c6a5c;
-  --border:#1f2a20; --border2:#2a382b;
-  --danger:#ef4444; --warn:#f59e0b;
+  --bg:#070b08; --surface:#0c120d; --surface2:#101812;
+  --accent:#10b981; --accent2:#059669; --accent-soft:rgba(16,185,129,.1);
+  --text:#e6ece6; --muted:#7c8b7d; --faint:#4b584c;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --danger:#f43f5e; --blue:#38bdf8;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
-  background:var(--bg);color:var(--text);
-  font-family:'Inter',system-ui,sans-serif;
-  font-size:14px;line-height:1.5;
-  display:flex;min-height:100vh;
-  background-image:
-    radial-gradient(circle at 20% 0%,rgba(34,197,94,.06),transparent 40%),
-    radial-gradient(circle at 100% 100%,rgba(34,197,94,.04),transparent 50%);
+  background:var(--bg); color:var(--text);
+  font-family:'Inter',system-ui,sans-serif; font-size:14px; line-height:1.5;
+  display:flex; min-height:100vh;
+  background-image:radial-gradient(ellipse 70% 50% at 50% -10%,rgba(16,185,129,.07),transparent);
 }
+svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-/* ===== HAMBURGER ===== */
-.hamburger{
-  display:none;position:fixed;top:14px;left:14px;z-index:1001;
-  background:var(--card);color:var(--accent);
-  border:1px solid var(--border2);border-radius:8px;
-  padding:8px 12px;font-size:18px;cursor:pointer;
-  backdrop-filter:blur(8px);
-}
+/* Overlay mobile */
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:999}
+.backdrop.show{display:block}
 
-/* ===== SIDEBAR ===== */
+/* Sidebar */
 .sidebar{
-  width:248px;background:var(--bg2);
-  border-right:1px solid var(--border);
-  display:flex;flex-direction:column;
-  height:100vh;position:sticky;top:0;
+  width:236px;background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;height:100vh;position:sticky;top:0;z-index:1000;
 }
-.brand{
-  padding:22px 22px 18px;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;gap:10px;
+.brand{padding:22px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.brand-mark{
+  width:32px;height:32px;border-radius:8px;
+  background:var(--accent-soft);border:1px solid rgba(16,185,129,.3);
+  display:grid;place-items:center;color:var(--accent);
 }
-.brand-logo{
-  width:34px;height:34px;border-radius:8px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  display:grid;place-items:center;
-  color:#000;font-weight:800;font-size:15px;
-  box-shadow:0 0 20px var(--accent-glow);
-}
-.brand-text h1{font-size:14px;font-weight:700;letter-spacing:.3px}
-.brand-text span{font-size:11px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase}
+.brand h1{font-size:13px;font-weight:600;letter-spacing:.4px}
+.brand span{display:block;font-size:10px;color:var(--faint);letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
 
-.nav{padding:14px 12px;flex:1;overflow-y:auto}
-.nav-label{
-  font-size:10px;font-weight:600;color:var(--text3);
-  letter-spacing:1px;text-transform:uppercase;
-  padding:8px 10px 6px;
-}
+.nav{padding:14px 10px;flex:1;overflow-y:auto}
+.nav-title{font-size:10px;font-weight:600;color:var(--faint);letter-spacing:1.2px;text-transform:uppercase;padding:8px 10px 6px}
 .nav a{
-  display:flex;align-items:center;gap:10px;
-  padding:10px 12px;margin-bottom:2px;
-  color:var(--text2);text-decoration:none;
-  border-radius:8px;font-weight:500;font-size:13.5px;
-  transition:all .15s;
-}
-.nav a .ico{width:18px;text-align:center;font-size:14px}
-.nav a:hover{background:var(--card);color:var(--text)}
-.nav a.active{
-  background:linear-gradient(90deg,var(--accent-glow),transparent);
-  color:var(--accent);
-  box-shadow:inset 2px 0 0 var(--accent);
-}
-
-.sidebar-footer{
-  padding:14px 22px;border-top:1px solid var(--border);
-  font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;
-}
-
-/* ===== MAIN ===== */
-main{flex:1;padding:28px 32px;overflow-x:hidden;max-width:100%}
-.page-head{margin-bottom:24px}
-.page-head h2{font-size:22px;font-weight:700;letter-spacing:-.3px}
-.page-head p{color:var(--text2);font-size:13px;margin-top:4px}
-
-/* ===== CARDS ===== */
-.card{
-  background:linear-gradient(180deg,var(--card2),var(--card));
-  border:1px solid var(--border);
-  border-radius:12px;padding:22px;
-  box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 4px 20px rgba(0,0,0,.25);
-}
-.card h3{
-  font-size:14px;font-weight:600;color:var(--text);
-  margin-bottom:18px;display:flex;align-items:center;gap:8px;
-  letter-spacing:.2px;
-}
-.card h3::before{
-  content:'';width:3px;height:14px;border-radius:2px;
-  background:var(--accent);
-}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-
-/* ===== SECTIONS ===== */
-.section{display:none;animation:fade .25s ease}
-.section.active{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
-/* ===== STATUS ===== */
-.status{
-  display:inline-flex;align-items:center;gap:10px;
-  padding:10px 16px;border-radius:10px;
-  background:var(--bg);border:1px solid var(--border2);
-  font-size:13px;font-weight:600;
-}
-.dot{
-  width:9px;height:9px;border-radius:50%;
-  background:var(--danger);position:relative;
-}
-.dot::after{
-  content:'';position:absolute;inset:-4px;border-radius:50%;
-  background:inherit;opacity:.3;animation:pulse 2s infinite;
-}
-@keyframes pulse{0%,100%{opacity:.3}50%{opacity:0}}
-.status.connected{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
-.status.connected .dot{background:var(--accent);box-shadow:0 0 10px var(--accent)}
-
-/* ===== INPUTS ===== */
-.field{margin-bottom:14px}
-.field label{
-  display:block;font-size:11px;font-weight:600;
-  color:var(--text2);text-transform:uppercase;
-  letter-spacing:.5px;margin-bottom:6px;
-}
-.field input,.field select{
-  width:100%;background:var(--bg);
-  border:1px solid var(--border2);color:var(--text);
-  padding:10px 12px;border-radius:8px;
-  font-family:'JetBrains Mono',monospace;font-size:13px;
+  display:flex;align-items:center;gap:11px;padding:9px 10px;margin-bottom:2px;
+  color:var(--muted);text-decoration:none;border-radius:7px;font-size:13px;font-weight:500;
   transition:.15s;
 }
-.field input:focus{
-  outline:none;border-color:var(--accent);
-  box-shadow:0 0 0 3px var(--accent-glow);
-}
+.nav a:hover{background:var(--surface2);color:var(--text)}
+.nav a.active{background:var(--accent-soft);color:var(--accent);box-shadow:inset 2px 0 0 var(--accent)}
 
-/* ===== BUTTONS ===== */
-.btn{
-  display:inline-flex;align-items:center;gap:6px;
-  background:var(--accent);color:#000;
-  border:none;padding:10px 16px;
-  border-radius:8px;font-weight:600;font-size:13px;
-  cursor:pointer;transition:.15s;
-  font-family:inherit;
-  box-shadow:0 2px 8px rgba(34,197,94,.25);
-}
-.btn:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(34,197,94,.35)}
-.btn:active{transform:translateY(0)}
-.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
-.btn.danger{background:var(--danger);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.25)}
-.btn.danger:hover{background:#dc2626;box-shadow:0 4px 12px rgba(239,68,68,.35)}
-.btn.ghost{background:transparent;color:var(--text2);border:1px solid var(--border2);box-shadow:none}
-.btn.ghost:hover{background:var(--card);color:var(--text);border-color:var(--accent);transform:none;box-shadow:none}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.side-foot{padding:14px 20px;border-top:1px solid var(--line);font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);display:flex;justify-content:space-between;align-items:center}
+.side-foot .pulse{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.side-foot.on .pulse{background:var(--accent);box-shadow:0 0 8px var(--accent)}
 
-/* ===== PREVIEW ===== */
-#previewWrap{
-  position:relative;display:inline-block;
-  border:2px dashed var(--border2);
-  border-radius:12px;min-height:180px;min-width:240px;
-  overflow:hidden;background:var(--bg);
+/* Main */
+main{flex:1;padding:24px 32px 48px;max-width:1200px;margin:0 auto;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.topbar h2{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.topbar p{color:var(--muted);font-size:12.5px;margin-top:3px}
+
+.menu-btn{display:none;background:var(--surface);border:1px solid var(--line2);color:var(--text);width:38px;height:38px;border-radius:8px;cursor:pointer;align-items:center;justify-content:center}
+
+/* Status pill */
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;
+  background:var(--surface);border:1px solid var(--line2);font-size:12px;font-weight:500;color:var(--muted);
   transition:.2s;
 }
-#previewWrap:hover{border-color:var(--accent)}
-#previewWrap img{max-width:100%;display:block}
-.marker{
-  position:absolute;width:28px;height:28px;
-  background:var(--accent);color:#000;
-  border-radius:50%;display:grid;place-items:center;
-  font-size:12px;font-weight:700;
-  transform:translate(-50%,-50%);
-  border:2px solid #fff;cursor:pointer;
-  box-shadow:0 4px 12px rgba(0,0,0,.4);
+.pill .led{width:7px;height:7px;border-radius:50%;background:var(--danger);transition:.2s}
+.pill.connected{border-color:rgba(16,185,129,.4);color:var(--accent);background:var(--accent-soft)}
+.pill.connected .led{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* Cards & sections */
+.section{display:none;animation:in .22s ease}
+.section.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:11px;
+  padding:20px 22px;margin-bottom:16px;
+}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.card-head h3{font-size:13px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+.card-head span{font-size:11px;color:var(--faint);font-family:'JetBrains Mono',monospace}
+
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+
+/* Fields */
+.field label{display:block;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.field input{
+  width:100%;background:var(--bg);border:1px solid var(--line2);color:var(--text);
+  padding:9px 11px;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:13px;
   transition:.15s;
 }
-.marker:hover{transform:translate(-50%,-50%) scale(1.15);background:var(--danger);color:#fff}
+.field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
-/* ===== MONITOR ===== */
-.monitor{
-  background:#050805;border:1px solid var(--border);
-  border-radius:8px;padding:14px;
-  font-family:'JetBrains Mono',monospace;font-size:12.5px;
-  height:180px;overflow-y:auto;color:var(--accent);
-  line-height:1.7;
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 15px;border-radius:7px;font-size:12.5px;font-weight:500;font-family:inherit;
+  cursor:pointer;transition:.15s;border:1px solid transparent;
 }
-.monitor::-webkit-scrollbar{width:6px}
-.monitor::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.btn.primary{background:var(--accent);color:#04130c}
+.btn.primary:hover{background:#34d399}
+.btn.secondary{background:var(--surface2);color:var(--text);border-color:var(--line2)}
+.btn.secondary:hover{border-color:rgba(255,255,255,.22);background:#152018}
+.btn.danger{background:rgba(244,63,94,.12);color:var(--danger);border-color:rgba(244,63,94,.3)}
+.btn.danger:hover{background:rgba(244,63,94,.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.hint{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.6}
+.hint code{font-family:'JetBrains Mono',monospace;color:var(--accent);background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:11.5px}
 
-/* ===== RESPONSIVE ===== */
-@media(max-width:768px){
+/* KPI badges */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.kpi small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);margin-bottom:5px}
+.kpi strong{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:500;color:var(--text)}
+.kpi.accent strong{color:var(--accent)}
+
+/* Track preview */
+#dropZone{
+  border:1.5px dashed var(--line2);border-radius:9px;padding:22px;text-align:center;
+  color:var(--muted);font-size:12.5px;cursor:pointer;transition:.15s;background:var(--bg);
+}
+#dropZone:hover{border-color:var(--accent);color:var(--text)}
+#dropZone input{display:none}
+#previewWrap{position:relative;display:none;margin-top:14px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#050805}
+#previewWrap.show{display:inline-block}
+#previewWrap img{max-width:100%;display:block}
+.marker{
+  position:absolute;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);color:#04130c;font-size:11px;font-weight:600;
+  display:grid;place-items:center;transform:translate(-50%,-50%);
+  border:2px solid #fff;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);
+  font-family:'JetBrains Mono',monospace;
+}
+.marker:hover{background:var(--danger);color:#fff}
+
+/* Terminal monitor */
+.terminal{
+  background:#040705;border:1px solid var(--line);border-radius:8px;
+  padding:14px;height:190px;overflow-y:auto;
+  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.75;color:#8fa190;
+}
+.terminal .tx{color:var(--accent)}
+.terminal .rx{color:#cbd5cb}
+.terminal::-webkit-scrollbar{width:5px}
+.terminal::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+
+/* Chart */
+.chart-box{background:#060b07;border:1px solid var(--line);border-radius:9px;padding:12px;height:350px;position:relative}
+
+/* Mobile */
+@media(max-width:820px){
   body{display:block}
-  .hamburger{display:block}
-  .sidebar{
-    position:fixed;left:0;top:0;
-    transform:translateX(-100%);
-    transition:transform .3s ease;
-    z-index:1000;
-    box-shadow:4px 0 30px rgba(0,0,0,.5);
-  }
+  .menu-btn{display:inline-flex}
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .25s ease;box-shadow:10px 0 40px rgba(0,0,0,.6)}
   .sidebar.open{transform:translateX(0)}
-  main{padding:70px 16px 24px}
-  .page-head h2{font-size:18px}
+  main{padding:16px 16px 40px}
+  .topbar h2{font-size:17px}
+  .chart-box{height:280px}
 }
 </style>
 </head>
 <body>
 
-<button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<div class="backdrop" id="backdrop" onclick="closeNav()"></div>
 
 <aside class="sidebar" id="sidebar">
   <div class="brand">
-    <div class="brand-logo">R</div>
-    <div class="brand-text">
-      <h1>ROBOT CTRL</h1>
-      <span>Industrial v2.0</span>
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
+    </div>
+    <div>
+      <h1>PID CONTROL</h1>
+      <span>Industrial System</span>
     </div>
   </div>
 
   <nav class="nav">
-    <div class="nav-label">Menu</div>
-    <a href="#" data-target="s-conn" class="active"><span class="ico">🔌</span> Koneksi</a>
-    <a href="#" data-target="s-pid"><span class="ico">🎛️</span> PID Tuning</a>
-    <a href="#" data-target="s-track"><span class="ico">🗺️</span> Lintasan</a>
-    <a href="#" data-target="s-ctrl"><span class="ico">🎮</span> Kontrol</a>
-    <a href="#" data-target="s-mon"><span class="ico">📊</span> Monitoring</a>
+    <div class="nav-title">System</div>
+    <a href="#" data-target="s-conn" class="active">
+      <svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4"/></svg> Koneksi
+    </a>
+    <a href="#" data-target="s-pid">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> PID Tuning
+    </a>
+    <a href="#" data-target="s-track">
+      <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> Lintasan
+    </a>
+    <a href="#" data-target="s-ctrl">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg> Kontrol
+    </a>
+    <div class="nav-title" style="margin-top:10px">Telemetry</div>
+    <a href="#" data-target="s-graph">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Grafik Sensor
+    </a>
+    <a href="#" data-target="s-mon">
+      <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Serial Monitor
+    </a>
   </nav>
 
-  <div class="sidebar-footer">Serial 9600 · Web Serial API</div>
+  <div class="side-foot" id="sideFoot">
+    <span>9600 BAUD</span>
+    <span class="pulse"></span>
+  </div>
 </aside>
 
 <main>
-
-<!-- KONEKSI -->
-<div id="s-conn" class="section active">
-  <div class="page-head">
-    <h2>Koneksi Arduino</h2>
-    <p>Hubungkan perangkat melalui USB Serial</p>
-  </div>
-  <div class="card">
-    <h3>Status Perangkat</h3>
-    <div id="status" class="status"><span class="dot"></span><span id="statusText">Terputus</span></div>
-    <div class="btn-row">
-      <button id="btnConnect" class="btn">🔌 Hubungkan</button>
-      <button id="btnDisconnect" class="btn danger" disabled>⛔ Putuskan</button>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="menu-btn" onclick="openNav()">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div>
+        <h2 id="pageTitle">Koneksi Perangkat</h2>
+        <p id="pageSub">Komunikasi USB Serial dengan Arduino</p>
+      </div>
     </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:16px;line-height:1.6">
-      Gunakan <strong style="color:var(--text)">Chrome / Edge</strong>. LED bawaan Arduino akan berkedip 3× sebagai indikator koneksi berhasil.
-    </p>
+    <div id="statusPill" class="pill"><span class="led"></span><span id="statusText">Terputus</span></div>
   </div>
-</div>
 
-<!-- PID -->
-<div id="s-pid" class="section">
-  <div class="page-head">
-    <h2>PID Tuning</h2>
-    <p>Konfigurasi parameter kontroler PID</p>
-  </div>
-  <div class="card">
-    <h3>Parameter PID</h3>
-    <div class="grid">
-      <div class="field"><label>Kp · Proportional</label><input type="number" id="kp" step="0.01" value="1.0"></div>
-      <div class="field"><label>Ki · Integral</label><input type="number" id="ki" step="0.01" value="0.0"></div>
-      <div class="field"><label>Kd · Derivative</label><input type="number" id="kd" step="0.01" value="0.0"></div>
-    </div>
-    <div class="btn-row">
-      <button id="btnSavePID" class="btn">💾 Simpan Lokal</button>
-      <button id="btnSendPID" class="btn ghost">📤 Kirim ke Arduino</button>
-    </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:14px">
-      Tersimpan otomatis di browser — dapat digunakan tanpa Arduino.
-    </p>
-  </div>
-</div>
-
-<!-- LINTASAN -->
-<div id="s-track" class="section">
-  <div class="page-head">
-    <h2>Lintasan</h2>
-    <p>Preview gambar dan atur titik checkpoint</p>
-  </div>
-  <div class="card">
-    <h3>Preview Lintasan</h3>
-    <div class="field"><label>Upload Gambar</label><input type="file" id="fileTrack" accept="image/*"></div>
-    <div style="margin-top:14px"><div id="previewWrap"></div></div>
-    <div class="btn-row">
-      <button id="btnClearCP" class="btn ghost">🗑️ Hapus Checkpoint</button>
-      <span id="cpCount" style="color:var(--text2);font-size:12px;align-self:center">0 checkpoint</span>
-    </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:10px">Klik gambar untuk menambah checkpoint.</p>
-  </div>
-</div>
-
-<!-- KONTROL -->
-<div id="s-ctrl" class="section">
-  <div class="page-head">
-    <h2>Kontrol</h2>
-    <p>Kendalikan robot secara real-time</p>
-  </div>
-  <div class="card">
-    <h3>Perintah Robot</h3>
-    <div class="btn-row">
-      <button id="btnStart" class="btn">▶️ START</button>
-      <button id="btnStop" class="btn danger">⏹️ STOP</button>
-      <button id="btnCalib" class="btn ghost">🎯 Kalibrasi</button>
+  <!-- KONEKSI -->
+  <div id="s-conn" class="section active">
+    <div class="card">
+      <div class="card-head"><h3>Status Koneksi</h3><span>WEB SERIAL API</span></div>
+      <div class="btn-row" style="margin-top:0">
+        <button id="btnConnect" class="btn primary">
+          <svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4"/></svg> Hubungkan
+        </button>
+        <button id="btnDisconnect" class="btn danger" disabled>
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Putuskan
+        </button>
+      </div>
+      <p class="hint">Gunakan Chrome atau Edge. Saat koneksi berhasil, LED bawaan Arduino akan berkedip 3× sebagai konfirmasi visual.</p>
     </div>
   </div>
-</div>
 
-<!-- MONITORING -->
-<div id="s-mon" class="section">
-  <div class="page-head">
-    <h2>Monitoring</h2>
-    <p>Log serial dari Arduino</p>
-  </div>
-  <div class="card">
-    <h3>Serial Output</h3>
-    <div class="monitor" id="monitor">Belum ada data...</div>
-    <div class="btn-row">
-      <button id="btnClearMon" class="btn ghost">🗑️ Bersihkan</button>
+  <!-- PID -->
+  <div id="s-pid" class="section">
+    <div class="card">
+      <div class="card-head"><h3>Parameter Kontroler</h3><span>OFFLINE READY</span></div>
+      <div class="grid-2">
+        <div class="field"><label>Kp · Proportional</label><input type="number" id="kp" step="0.01" value="1.0"></div>
+        <div class="field"><label>Ki · Integral</label><input type="number" id="ki" step="0.01" value="0.0"></div>
+        <div class="field"><label>Kd · Derivative</label><input type="number" id="kd" step="0.01" value="0.0"></div>
+      </div>
+      <div class="btn-row">
+        <button id="btnSavePID" class="btn primary">
+          <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan Lokal
+        </button>
+        <button id="btnSendPID" class="btn secondary">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Kirim ke Arduino
+        </button>
+      </div>
+      <p class="hint">Nilai PID disimpan otomatis di browser dan tetap dapat digunakan tanpa koneksi Arduino.</p>
     </div>
   </div>
-</div>
 
+  <!-- LINTASAN -->
+  <div id="s-track" class="section">
+    <div class="card">
+      <div class="card-head"><h3>Peta Lintasan</h3><span id="cpCount">0 CHECKPOINT</span></div>
+      <label id="dropZone">
+        <input type="file" id="fileTrack" accept="image/*">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+          <svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Klik untuk upload gambar lintasan</span>
+        </div>
+      </label>
+      <div id="previewWrap"></div>
+      <div class="btn-row">
+        <button id="btnClearCP" class="btn secondary">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> Hapus Checkpoint
+        </button>
+      </div>
+      <p class="hint">Klik pada gambar untuk menambah checkpoint. Klik marker untuk menghapus.</p>
+    </div>
+  </div>
+
+  <!-- KONTROL -->
+  <div id="s-ctrl" class="section">
+    <div class="card">
+      <div class="card-head"><h3>Perintah Operasi</h3><span>REAL-TIME</span></div>
+      <div class="btn-row" style="margin-top:0">
+        <button id="btnStart" class="btn primary">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> START
+        </button>
+        <button id="btnStop" class="btn danger">
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg> STOP
+        </button>
+        <button id="btnCalib" class="btn secondary">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Kalibrasi
+        </button>
+      </div>
+      <p class="hint">Perintah dikirim melalui USB Serial ke Arduino yang terhubung.</p>
+    </div>
+  </div>
+
+  <!-- GRAFIK -->
+  <div id="s-graph" class="section">
+    <div class="kpi-grid">
+      <div class="kpi"><small>Setpoint</small><strong id="vSp">1.00</strong></div>
+      <div class="kpi accent"><small>Sensor PV</small><strong id="vPv">0.00</strong></div>
+      <div class="kpi"><small>Error</small><strong id="vErr">0.00</strong></div>
+      <div class="kpi"><small>Output PWM</small><strong id="vOut">0</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Respons Kurva</h3><span id="sampleCount">0 SAMPLES</span></div>
+      <div class="chart-box"><canvas id="sensorChart"></canvas></div>
+      <div class="btn-row">
+        <button id="btnDemo" class="btn primary">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Demo Step PID
+        </button>
+        <button id="btnPause" class="btn secondary">
+          <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause
+        </button>
+        <button id="btnClearGraph" class="btn secondary">Clear</button>
+        <button id="btnExportCSV" class="btn secondary">Export CSV</button>
+      </div>
+      <p class="hint">Format serial Arduino: <code>DATA,setpoint,pv,error,output</code> — contoh <code>DATA,1.0,0.85,0.15,120</code>.</p>
+    </div>
+  </div>
+
+  <!-- MONITOR -->
+  <div id="s-mon" class="section">
+    <div class="card">
+      <div class="card-head"><h3>Serial Output</h3><span>9600 BAUD</span></div>
+      <div class="terminal" id="monitor">Belum ada data...</div>
+      <div class="btn-row">
+        <button id="btnClearMon" class="btn secondary">Bersihkan Log</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script>
-/* ===== NAVIGASI ===== */
+/* ===== NAV ===== */
+const titles = {
+  's-conn':['Koneksi Perangkat','Komunikasi USB Serial dengan Arduino'],
+  's-pid':['PID Tuning','Konfigurasi parameter kontroler PID'],
+  's-track':['Lintasan','Upload peta dan atur checkpoint'],
+  's-ctrl':['Kontrol','Operasi robot secara real-time'],
+  's-graph':['Grafik Sensor','Visualisasi respons telemetri PID'],
+  's-mon':['Serial Monitor','Log data mentah dari Arduino']
+};
+function openNav(){document.getElementById('sidebar').classList.add('open');document.getElementById('backdrop').classList.add('show');}
+function closeNav(){document.getElementById('sidebar').classList.remove('open');document.getElementById('backdrop').classList.remove('show');}
+
 document.querySelectorAll('.nav a').forEach(a=>{
   a.onclick=e=>{
     e.preventDefault();
@@ -346,37 +360,44 @@ document.querySelectorAll('.nav a').forEach(a=>{
     document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
     a.classList.add('active');
     document.getElementById(a.dataset.target).classList.add('active');
-    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('pageTitle').textContent = titles[a.dataset.target][0];
+    document.getElementById('pageSub').textContent = titles[a.dataset.target][1];
+    closeNav();
+    if(a.dataset.target==='s-graph') setTimeout(()=>chart.resize(),60);
   };
 });
 
 /* ===== SERIAL ===== */
 let port=null, reader=null, writer=null;
 
-const setStatus=(conn,text)=>{
-  const s=document.getElementById('status');
-  s.classList.toggle('connected',conn);
+function setStatus(conn,text){
+  const p=document.getElementById('statusPill');
+  p.classList.toggle('connected',conn);
   document.getElementById('statusText').textContent=text||(conn?'Terhubung':'Terputus');
+  document.getElementById('sideFoot').classList.toggle('on',conn);
   document.getElementById('btnConnect').disabled=conn;
   document.getElementById('btnDisconnect').disabled=!conn;
-};
+}
 
-const log=msg=>{
+function log(msg,dir='rx'){
   const m=document.getElementById('monitor');
   if(m.textContent==='Belum ada data...') m.textContent='';
-  m.textContent+=msg+'\n';
+  const line=document.createElement('div');
+  line.className=dir;
+  line.textContent=(dir==='tx'?'» ':'« ')+msg;
+  m.appendChild(line);
   m.scrollTop=m.scrollHeight;
-};
+}
 
 async function connect(){
-  if(!('serial' in navigator)) return alert('Browser tidak mendukung Web Serial API. Gunakan Chrome/Edge.');
+  if(!('serial' in navigator)) return alert('Gunakan Chrome/Edge untuk Web Serial API.');
   try{
     port=await navigator.serial.requestPort();
     await port.open({baudRate:9600});
     writer=port.writable.getWriter();
     reader=port.readable.getReader();
     setStatus(true);
-    log('>> Terhubung ke Arduino');
+    log('Terhubung ke Arduino','rx');
     send('LED_ON');
     readLoop();
   }catch(e){ alert('Gagal konek: '+e.message); setStatus(false); }
@@ -387,14 +408,14 @@ async function disconnect(){
     if(reader){await reader.cancel();reader.releaseLock();reader=null;}
     if(writer){await writer.close();writer=null;}
     if(port){await port.close();port=null;}
-    setStatus(false); log('>> Terputus');
+    setStatus(false); log('Terputus','rx');
   }catch(e){console.error(e);}
 }
 
 async function send(cmd){
   if(!writer) return false;
   await writer.write(new TextEncoder().encode(cmd+'\n'));
-  log('>> '+cmd); return true;
+  log(cmd,'tx'); return true;
 }
 
 async function readLoop(){
@@ -403,76 +424,7 @@ async function readLoop(){
     while(port && port.readable){
       const {value,done}=await reader.read();
       if(done) break;
-      dec.decode(value).split('\n').forEach(l=>{if(l.trim()) log('<< '+l.trim());});
-    }
-  }catch(e){console.error(e);}
-}
-
-document.getElementById('btnConnect').onclick=connect;
-document.getElementById('btnDisconnect').onclick=disconnect;
-
-/* ===== PID ===== */
-function loadPID(){
-  const s=localStorage.getItem('pid');
-  if(s){const p=JSON.parse(s); kp.value=p.kp??1; ki.value=p.ki??0; kd.value=p.kd??0;}
-}
-document.getElementById('btnSavePID').onclick=()=>{
-  localStorage.setItem('pid',JSON.stringify({kp:+kp.value,ki:+ki.value,kd:+kd.value}));
-  alert('PID tersimpan di browser ✅');
-};
-document.getElementById('btnSendPID').onclick=async()=>{
-  const ok=await send(`PID_P_${kp.value}_I_${ki.value}_D_${kd.value}`);
-  if(!ok) alert('Arduino belum terhubung. Tersimpan lokal saja.');
-};
-loadPID();
-
-/* ===== LINTASAN ===== */
-let checkpoints=[];
-const wrap=document.getElementById('previewWrap');
-
-document.getElementById('fileTrack').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=ev=>{
-    wrap.innerHTML='<img id="trackImg" src="'+ev.target.result+'">';
-    checkpoints=[]; renderCP();
-    document.getElementById('trackImg').onclick=cpClick;
-  };
-  r.readAsDataURL(f);
-};
-
-function cpClick(e){
-  const img=e.target, rect=img.getBoundingClientRect();
-  checkpoints.push({
-    x:((e.clientX-rect.left)/rect.width*100).toFixed(2),
-    y:((e.clientY-rect.top)/rect.height*100).toFixed(2)
-  });
-  renderCP();
-}
-
-function renderCP(){
-  wrap.querySelectorAll('.marker').forEach(m=>m.remove());
-  checkpoints.forEach((cp,i)=>{
-    const m=document.createElement('div');
-    m.className='marker'; m.style.left=cp.x+'%'; m.style.top=cp.y+'%';
-    m.textContent=i+1;
-    m.onclick=ev=>{ev.stopPropagation(); checkpoints.splice(i,1); renderCP();};
-    wrap.appendChild(m);
-  });
-  document.getElementById('cpCount').textContent=checkpoints.length+' checkpoint';
-}
-
-document.getElementById('btnClearCP').onclick=()=>{checkpoints=[];renderCP();};
-
-/* ===== KONTROL ===== */
-document.getElementById('btnStart').onclick=async()=>{if(await send('START')) log('✅ Robot mulai');};
-document.getElementById('btnStop').onclick=async()=>{if(await send('STOP')) log('⏹️ Robot berhenti');};
-document.getElementById('btnCalib').onclick=async()=>{if(await send('CALIBRATE')) log('🎯 Kalibrasi');};
-
-/* ===== MONITOR ===== */
-document.getElementById('btnClearMon').onclick=()=>{
-  document.getElementById('monitor').textContent='Belum ada data...';
-};
-</script>
-</body>
-</html>
+      dec.decode(value).split('\n').forEach(l=>{
+        l=l.trim(); if(!l) return;
+        log(l,'rx');
+        parseS
