@@ -3,65 +3,217 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Robot Controller - Industrial</title>
+<title>Robot Control · Industrial UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0d1f0d; --bg2:#1a2e1a; --card:#142414;
-  --accent:#4caf50; --accent2:#388e3c;
-  --text:#e0e0e0; --text2:#a0a0a0; --border:#2e4a2e;
+  --bg:#0a0f0a; --bg2:#0f1610; --card:#121a13; --card2:#162019;
+  --accent:#22c55e; --accent2:#16a34a; --accent-glow:rgba(34,197,94,.15);
+  --text:#e8ece8; --text2:#8a968a; --text3:#5c6a5c;
+  --border:#1f2a20; --border2:#2a382b;
+  --danger:#ef4444; --warn:#f59e0b;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;display:flex;min-height:100vh}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:14px;line-height:1.5;
+  display:flex;min-height:100vh;
+  background-image:
+    radial-gradient(circle at 20% 0%,rgba(34,197,94,.06),transparent 40%),
+    radial-gradient(circle at 100% 100%,rgba(34,197,94,.04),transparent 50%);
+}
 
-/* Sidebar */
-.hamburger{display:none;position:fixed;top:10px;left:10px;z-index:1001;background:var(--accent);color:#000;border:none;padding:8px 14px;border-radius:6px;font-size:18px;cursor:pointer}
-.sidebar{width:240px;background:var(--bg2);padding:20px 0;border-right:1px solid var(--border);height:100vh;position:sticky;top:0;overflow-y:auto}
-.sidebar h2{padding:0 20px 15px;color:var(--accent);font-size:18px;border-bottom:1px solid var(--border);margin-bottom:10px}
-.sidebar a{display:block;padding:12px 20px;color:var(--text);text-decoration:none;border-left:3px solid transparent;transition:.2s}
-.sidebar a:hover{background:var(--card);border-left-color:var(--accent)}
-.sidebar a.active{background:var(--card);border-left-color:var(--accent);color:var(--accent)}
+/* ===== HAMBURGER ===== */
+.hamburger{
+  display:none;position:fixed;top:14px;left:14px;z-index:1001;
+  background:var(--card);color:var(--accent);
+  border:1px solid var(--border2);border-radius:8px;
+  padding:8px 12px;font-size:18px;cursor:pointer;
+  backdrop-filter:blur(8px);
+}
 
-/* Main */
-main{flex:1;padding:20px;overflow-x:hidden}
-.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
-.card h3{color:var(--accent);margin-bottom:12px;font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.section{display:none}
+/* ===== SIDEBAR ===== */
+.sidebar{
+  width:248px;background:var(--bg2);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  height:100vh;position:sticky;top:0;
+}
+.brand{
+  padding:22px 22px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.brand-logo{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;
+  color:#000;font-weight:800;font-size:15px;
+  box-shadow:0 0 20px var(--accent-glow);
+}
+.brand-text h1{font-size:14px;font-weight:700;letter-spacing:.3px}
+.brand-text span{font-size:11px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase}
+
+.nav{padding:14px 12px;flex:1;overflow-y:auto}
+.nav-label{
+  font-size:10px;font-weight:600;color:var(--text3);
+  letter-spacing:1px;text-transform:uppercase;
+  padding:8px 10px 6px;
+}
+.nav a{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;margin-bottom:2px;
+  color:var(--text2);text-decoration:none;
+  border-radius:8px;font-weight:500;font-size:13.5px;
+  transition:all .15s;
+}
+.nav a .ico{width:18px;text-align:center;font-size:14px}
+.nav a:hover{background:var(--card);color:var(--text)}
+.nav a.active{
+  background:linear-gradient(90deg,var(--accent-glow),transparent);
+  color:var(--accent);
+  box-shadow:inset 2px 0 0 var(--accent);
+}
+
+.sidebar-footer{
+  padding:14px 22px;border-top:1px solid var(--border);
+  font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;
+}
+
+/* ===== MAIN ===== */
+main{flex:1;padding:28px 32px;overflow-x:hidden;max-width:100%}
+.page-head{margin-bottom:24px}
+.page-head h2{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.page-head p{color:var(--text2);font-size:13px;margin-top:4px}
+
+/* ===== CARDS ===== */
+.card{
+  background:linear-gradient(180deg,var(--card2),var(--card));
+  border:1px solid var(--border);
+  border-radius:12px;padding:22px;
+  box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 4px 20px rgba(0,0,0,.25);
+}
+.card h3{
+  font-size:14px;font-weight:600;color:var(--text);
+  margin-bottom:18px;display:flex;align-items:center;gap:8px;
+  letter-spacing:.2px;
+}
+.card h3::before{
+  content:'';width:3px;height:14px;border-radius:2px;
+  background:var(--accent);
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+
+/* ===== SECTIONS ===== */
+.section{display:none;animation:fade .25s ease}
 .section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-/* Status */
-.status{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:var(--bg);font-size:13px;font-weight:600}
-.dot{width:10px;height:10px;border-radius:50%;background:#f44336}
-.status.connected .dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
-.status.connected{color:var(--accent)}
+/* ===== STATUS ===== */
+.status{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:10px 16px;border-radius:10px;
+  background:var(--bg);border:1px solid var(--border2);
+  font-size:13px;font-weight:600;
+}
+.dot{
+  width:9px;height:9px;border-radius:50%;
+  background:var(--danger);position:relative;
+}
+.dot::after{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  background:inherit;opacity:.3;animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:0}}
+.status.connected{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+.status.connected .dot{background:var(--accent);box-shadow:0 0 10px var(--accent)}
 
-/* Inputs */
-input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:6px;width:100%}
-label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;margin-top:8px}
+/* ===== INPUTS ===== */
+.field{margin-bottom:14px}
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--text2);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:6px;
+}
+.field input,.field select{
+  width:100%;background:var(--bg);
+  border:1px solid var(--border2);color:var(--text);
+  padding:10px 12px;border-radius:8px;
+  font-family:'JetBrains Mono',monospace;font-size:13px;
+  transition:.15s;
+}
+.field input:focus{
+  outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-glow);
+}
 
-/* Buttons */
-button{background:var(--accent);color:#000;border:none;padding:10px 18px;border-radius:6px;font-weight:600;cursor:pointer;transition:.2s;font-size:14px;margin:4px 4px 4px 0}
-button:hover{background:var(--accent2)}
-button:disabled{opacity:.4;cursor:not-allowed}
-button.danger{background:#f44336;color:#fff}
-button.danger:hover{background:#c62828}
-button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
-button.ghost:hover{background:var(--card)}
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--accent);color:#000;
+  border:none;padding:10px 16px;
+  border-radius:8px;font-weight:600;font-size:13px;
+  cursor:pointer;transition:.15s;
+  font-family:inherit;
+  box-shadow:0 2px 8px rgba(34,197,94,.25);
+}
+.btn:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(34,197,94,.35)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.danger{background:var(--danger);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.25)}
+.btn.danger:hover{background:#dc2626;box-shadow:0 4px 12px rgba(239,68,68,.35)}
+.btn.ghost{background:transparent;color:var(--text2);border:1px solid var(--border2);box-shadow:none}
+.btn.ghost:hover{background:var(--card);color:var(--text);border-color:var(--accent);transform:none;box-shadow:none}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
-/* Track preview */
-#previewWrap{position:relative;display:inline-block;max-width:100%;border:2px dashed var(--border);border-radius:8px;min-height:150px;min-width:200px}
-#previewWrap img{max-width:100%;display:block;border-radius:6px}
-.marker{position:absolute;width:26px;height:26px;background:var(--accent);color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;transform:translate(-50%,-50%);border:2px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+/* ===== PREVIEW ===== */
+#previewWrap{
+  position:relative;display:inline-block;
+  border:2px dashed var(--border2);
+  border-radius:12px;min-height:180px;min-width:240px;
+  overflow:hidden;background:var(--bg);
+  transition:.2s;
+}
+#previewWrap:hover{border-color:var(--accent)}
+#previewWrap img{max-width:100%;display:block}
+.marker{
+  position:absolute;width:28px;height:28px;
+  background:var(--accent);color:#000;
+  border-radius:50%;display:grid;place-items:center;
+  font-size:12px;font-weight:700;
+  transform:translate(-50%,-50%);
+  border:2px solid #fff;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);
+  transition:.15s;
+}
+.marker:hover{transform:translate(-50%,-50%) scale(1.15);background:var(--danger);color:#fff}
 
-/* Monitoring */
-.monitor{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;font-family:monospace;font-size:13px;height:140px;overflow-y:auto;color:var(--accent)}
+/* ===== MONITOR ===== */
+.monitor{
+  background:#050805;border:1px solid var(--border);
+  border-radius:8px;padding:14px;
+  font-family:'JetBrains Mono',monospace;font-size:12.5px;
+  height:180px;overflow-y:auto;color:var(--accent);
+  line-height:1.7;
+}
+.monitor::-webkit-scrollbar{width:6px}
+.monitor::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 
+/* ===== RESPONSIVE ===== */
 @media(max-width:768px){
   body{display:block}
   .hamburger{display:block}
-  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:.3s;z-index:1000}
+  .sidebar{
+    position:fixed;left:0;top:0;
+    transform:translateX(-100%);
+    transition:transform .3s ease;
+    z-index:1000;
+    box-shadow:4px 0 30px rgba(0,0,0,.5);
+  }
   .sidebar.open{transform:translateX(0)}
-  main{padding:60px 14px 20px}
+  main{padding:70px 16px 24px}
+  .page-head h2{font-size:18px}
 }
 </style>
 </head>
@@ -70,78 +222,116 @@ button.ghost:hover{background:var(--card)}
 <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
 
 <aside class="sidebar" id="sidebar">
-  <h2>⚙️ ROBOT CTRL</h2>
-  <a href="#" data-target="s-conn" class="active">🔌 Koneksi</a>
-  <a href="#" data-target="s-pid">🎛️ PID</a>
-  <a href="#" data-target="s-track">🗺️ Lintasan</a>
-  <a href="#" data-target="s-ctrl">🎮 Kontrol</a>
-  <a href="#" data-target="s-mon">📊 Monitoring</a>
+  <div class="brand">
+    <div class="brand-logo">R</div>
+    <div class="brand-text">
+      <h1>ROBOT CTRL</h1>
+      <span>Industrial v2.0</span>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-label">Menu</div>
+    <a href="#" data-target="s-conn" class="active"><span class="ico">🔌</span> Koneksi</a>
+    <a href="#" data-target="s-pid"><span class="ico">🎛️</span> PID Tuning</a>
+    <a href="#" data-target="s-track"><span class="ico">🗺️</span> Lintasan</a>
+    <a href="#" data-target="s-ctrl"><span class="ico">🎮</span> Kontrol</a>
+    <a href="#" data-target="s-mon"><span class="ico">📊</span> Monitoring</a>
+  </nav>
+
+  <div class="sidebar-footer">Serial 9600 · Web Serial API</div>
 </aside>
 
 <main>
 
 <!-- KONEKSI -->
 <div id="s-conn" class="section active">
+  <div class="page-head">
+    <h2>Koneksi Arduino</h2>
+    <p>Hubungkan perangkat melalui USB Serial</p>
+  </div>
   <div class="card">
-    <h3>Koneksi Arduino</h3>
+    <h3>Status Perangkat</h3>
     <div id="status" class="status"><span class="dot"></span><span id="statusText">Terputus</span></div>
-    <div style="margin-top:14px">
-      <button id="btnConnect">🔌 Hubungkan</button>
-      <button id="btnDisconnect" class="danger" disabled>⛔ Putuskan</button>
+    <div class="btn-row">
+      <button id="btnConnect" class="btn">🔌 Hubungkan</button>
+      <button id="btnDisconnect" class="btn danger" disabled>⛔ Putuskan</button>
     </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:10px">Gunakan Chrome/Edge. LED bawaan Arduino akan berkedip 3x saat koneksi berhasil.</p>
+    <p style="color:var(--text2);font-size:12px;margin-top:16px;line-height:1.6">
+      Gunakan <strong style="color:var(--text)">Chrome / Edge</strong>. LED bawaan Arduino akan berkedip 3× sebagai indikator koneksi berhasil.
+    </p>
   </div>
 </div>
 
 <!-- PID -->
 <div id="s-pid" class="section">
+  <div class="page-head">
+    <h2>PID Tuning</h2>
+    <p>Konfigurasi parameter kontroler PID</p>
+  </div>
   <div class="card">
-    <h3>Pengaturan PID</h3>
+    <h3>Parameter PID</h3>
     <div class="grid">
-      <div><label>Kp</label><input type="number" id="kp" step="0.01" value="1.0"></div>
-      <div><label>Ki</label><input type="number" id="ki" step="0.01" value="0.0"></div>
-      <div><label>Kd</label><input type="number" id="kd" step="0.01" value="0.0"></div>
+      <div class="field"><label>Kp · Proportional</label><input type="number" id="kp" step="0.01" value="1.0"></div>
+      <div class="field"><label>Ki · Integral</label><input type="number" id="ki" step="0.01" value="0.0"></div>
+      <div class="field"><label>Kd · Derivative</label><input type="number" id="kd" step="0.01" value="0.0"></div>
     </div>
-    <div style="margin-top:14px">
-      <button id="btnSavePID">💾 Simpan (Offline)</button>
-      <button id="btnSendPID">📤 Kirim ke Arduino</button>
+    <div class="btn-row">
+      <button id="btnSavePID" class="btn">💾 Simpan Lokal</button>
+      <button id="btnSendPID" class="btn ghost">📤 Kirim ke Arduino</button>
     </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:8px">PID tersimpan otomatis di browser, bisa dipakai tanpa Arduino.</p>
+    <p style="color:var(--text2);font-size:12px;margin-top:14px">
+      Tersimpan otomatis di browser — dapat digunakan tanpa Arduino.
+    </p>
   </div>
 </div>
 
 <!-- LINTASAN -->
 <div id="s-track" class="section">
+  <div class="page-head">
+    <h2>Lintasan</h2>
+    <p>Preview gambar dan atur titik checkpoint</p>
+  </div>
   <div class="card">
-    <h3>Preview Lintasan & Checkpoint</h3>
-    <input type="file" id="fileTrack" accept="image/*">
-    <div style="margin-top:12px">
-      <div id="previewWrap"></div>
+    <h3>Preview Lintasan</h3>
+    <div class="field"><label>Upload Gambar</label><input type="file" id="fileTrack" accept="image/*"></div>
+    <div style="margin-top:14px"><div id="previewWrap"></div></div>
+    <div class="btn-row">
+      <button id="btnClearCP" class="btn ghost">🗑️ Hapus Checkpoint</button>
+      <span id="cpCount" style="color:var(--text2);font-size:12px;align-self:center">0 checkpoint</span>
     </div>
-    <div style="margin-top:12px">
-      <button id="btnClearCP" class="ghost">🗑️ Hapus Checkpoint</button>
-      <span id="cpCount" style="color:var(--text2);font-size:13px">0 checkpoint</span>
-    </div>
-    <p style="color:var(--text2);font-size:12px;margin-top:8px">Klik gambar untuk menambah checkpoint.</p>
+    <p style="color:var(--text2);font-size:12px;margin-top:10px">Klik gambar untuk menambah checkpoint.</p>
   </div>
 </div>
 
 <!-- KONTROL -->
 <div id="s-ctrl" class="section">
+  <div class="page-head">
+    <h2>Kontrol</h2>
+    <p>Kendalikan robot secara real-time</p>
+  </div>
   <div class="card">
-    <h3>Kontrol Robot</h3>
-    <button id="btnStart">▶️ START</button>
-    <button id="btnStop" class="danger">⏹️ STOP</button>
-    <button id="btnCalib" class="ghost">🎯 Kalibrasi</button>
+    <h3>Perintah Robot</h3>
+    <div class="btn-row">
+      <button id="btnStart" class="btn">▶️ START</button>
+      <button id="btnStop" class="btn danger">⏹️ STOP</button>
+      <button id="btnCalib" class="btn ghost">🎯 Kalibrasi</button>
+    </div>
   </div>
 </div>
 
 <!-- MONITORING -->
 <div id="s-mon" class="section">
+  <div class="page-head">
+    <h2>Monitoring</h2>
+    <p>Log serial dari Arduino</p>
+  </div>
   <div class="card">
-    <h3>Monitoring Serial</h3>
+    <h3>Serial Output</h3>
     <div class="monitor" id="monitor">Belum ada data...</div>
-    <button id="btnClearMon" class="ghost" style="margin-top:10px">🗑️ Bersihkan</button>
+    <div class="btn-row">
+      <button id="btnClearMon" class="btn ghost">🗑️ Bersihkan</button>
+    </div>
   </div>
 </div>
 
@@ -149,10 +339,10 @@ button.ghost:hover{background:var(--card)}
 
 <script>
 /* ===== NAVIGASI ===== */
-document.querySelectorAll('.sidebar a').forEach(a=>{
+document.querySelectorAll('.nav a').forEach(a=>{
   a.onclick=e=>{
     e.preventDefault();
-    document.querySelectorAll('.sidebar a').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));
     document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
     a.classList.add('active');
     document.getElementById(a.dataset.target).classList.add('active');
@@ -163,28 +353,28 @@ document.querySelectorAll('.sidebar a').forEach(a=>{
 /* ===== SERIAL ===== */
 let port=null, reader=null, writer=null;
 
-const setStatus = (conn, text)=>{
+const setStatus=(conn,text)=>{
   const s=document.getElementById('status');
-  s.classList.toggle('connected', conn);
-  document.getElementById('statusText').textContent = text || (conn?'Terhubung':'Terputus');
-  document.getElementById('btnConnect').disabled = conn;
-  document.getElementById('btnDisconnect').disabled = !conn;
+  s.classList.toggle('connected',conn);
+  document.getElementById('statusText').textContent=text||(conn?'Terhubung':'Terputus');
+  document.getElementById('btnConnect').disabled=conn;
+  document.getElementById('btnDisconnect').disabled=!conn;
 };
 
-const log = msg=>{
+const log=msg=>{
   const m=document.getElementById('monitor');
   if(m.textContent==='Belum ada data...') m.textContent='';
-  m.textContent += msg + '\n';
-  m.scrollTop = m.scrollHeight;
+  m.textContent+=msg+'\n';
+  m.scrollTop=m.scrollHeight;
 };
 
 async function connect(){
   if(!('serial' in navigator)) return alert('Browser tidak mendukung Web Serial API. Gunakan Chrome/Edge.');
   try{
-    port = await navigator.serial.requestPort();
+    port=await navigator.serial.requestPort();
     await port.open({baudRate:9600});
-    writer = port.writable.getWriter();
-    reader = port.readable.getReader();
+    writer=port.writable.getWriter();
+    reader=port.readable.getReader();
     setStatus(true);
     log('>> Terhubung ke Arduino');
     send('LED_ON');
@@ -194,20 +384,17 @@ async function connect(){
 
 async function disconnect(){
   try{
-    if(reader){ await reader.cancel(); reader.releaseLock(); reader=null; }
-    if(writer){ await writer.close(); writer=null; }
-    if(port){ await port.close(); port=null; }
-    setStatus(false);
-    log('>> Terputus');
-  }catch(e){ console.error(e); }
+    if(reader){await reader.cancel();reader.releaseLock();reader=null;}
+    if(writer){await writer.close();writer=null;}
+    if(port){await port.close();port=null;}
+    setStatus(false); log('>> Terputus');
+  }catch(e){console.error(e);}
 }
 
 async function send(cmd){
   if(!writer) return false;
-  const enc=new TextEncoder();
-  await writer.write(enc.encode(cmd+'\n'));
-  log('>> '+cmd);
-  return true;
+  await writer.write(new TextEncoder().encode(cmd+'\n'));
+  log('>> '+cmd); return true;
 }
 
 async function readLoop(){
@@ -216,45 +403,39 @@ async function readLoop(){
     while(port && port.readable){
       const {value,done}=await reader.read();
       if(done) break;
-      dec.decode(value).split('\n').forEach(l=>{ if(l.trim()) log('<< '+l.trim()); });
+      dec.decode(value).split('\n').forEach(l=>{if(l.trim()) log('<< '+l.trim());});
     }
-  }catch(e){ console.error(e); }
+  }catch(e){console.error(e);}
 }
 
-document.getElementById('btnConnect').onclick = connect;
-document.getElementById('btnDisconnect').onclick = disconnect;
+document.getElementById('btnConnect').onclick=connect;
+document.getElementById('btnDisconnect').onclick=disconnect;
 
 /* ===== PID ===== */
 function loadPID(){
-  const s = localStorage.getItem('pid');
-  if(s){
-    const p = JSON.parse(s);
-    kp.value=p.kp??1; ki.value=p.ki??0; kd.value=p.kd??0;
-  }
+  const s=localStorage.getItem('pid');
+  if(s){const p=JSON.parse(s); kp.value=p.kp??1; ki.value=p.ki??0; kd.value=p.kd??0;}
 }
-document.getElementById('btnSavePID').onclick = ()=>{
-  localStorage.setItem('pid', JSON.stringify({
-    kp:+kp.value, ki:+ki.value, kd:+kd.value
-  }));
+document.getElementById('btnSavePID').onclick=()=>{
+  localStorage.setItem('pid',JSON.stringify({kp:+kp.value,ki:+ki.value,kd:+kd.value}));
   alert('PID tersimpan di browser ✅');
 };
-document.getElementById('btnSendPID').onclick = async ()=>{
-  const ok = await send(`PID_P_${kp.value}_I_${ki.value}_D_${kd.value}`);
+document.getElementById('btnSendPID').onclick=async()=>{
+  const ok=await send(`PID_P_${kp.value}_I_${ki.value}_D_${kd.value}`);
   if(!ok) alert('Arduino belum terhubung. Tersimpan lokal saja.');
 };
 loadPID();
 
-/* ===== LINTASAN + CHECKPOINT ===== */
+/* ===== LINTASAN ===== */
 let checkpoints=[];
-const wrap = document.getElementById('previewWrap');
+const wrap=document.getElementById('previewWrap');
 
-document.getElementById('fileTrack').onchange = e=>{
+document.getElementById('fileTrack').onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
   const r=new FileReader();
   r.onload=ev=>{
     wrap.innerHTML='<img id="trackImg" src="'+ev.target.result+'">';
-    checkpoints=[];
-    renderCP();
+    checkpoints=[]; renderCP();
     document.getElementById('trackImg').onclick=cpClick;
   };
   r.readAsDataURL(f);
@@ -273,30 +454,23 @@ function renderCP(){
   wrap.querySelectorAll('.marker').forEach(m=>m.remove());
   checkpoints.forEach((cp,i)=>{
     const m=document.createElement('div');
-    m.className='marker';
-    m.style.left=cp.x+'%'; m.style.top=cp.y+'%';
+    m.className='marker'; m.style.left=cp.x+'%'; m.style.top=cp.y+'%';
     m.textContent=i+1;
-    m.onclick=ev=>{ ev.stopPropagation(); checkpoints.splice(i,1); renderCP(); };
+    m.onclick=ev=>{ev.stopPropagation(); checkpoints.splice(i,1); renderCP();};
     wrap.appendChild(m);
   });
-  document.getElementById('cpCount').textContent = checkpoints.length+' checkpoint';
+  document.getElementById('cpCount').textContent=checkpoints.length+' checkpoint';
 }
 
-document.getElementById('btnClearCP').onclick = ()=>{ checkpoints=[]; renderCP(); };
+document.getElementById('btnClearCP').onclick=()=>{checkpoints=[];renderCP();};
 
 /* ===== KONTROL ===== */
-document.getElementById('btnStart').onclick = async ()=>{
-  if(await send('START')) log('✅ Robot mulai');
-};
-document.getElementById('btnStop').onclick = async ()=>{
-  if(await send('STOP')) log('⏹️ Robot berhenti');
-};
-document.getElementById('btnCalib').onclick = async ()=>{
-  if(await send('CALIBRATE')) log('🎯 Kalibrasi');
-};
+document.getElementById('btnStart').onclick=async()=>{if(await send('START')) log('✅ Robot mulai');};
+document.getElementById('btnStop').onclick=async()=>{if(await send('STOP')) log('⏹️ Robot berhenti');};
+document.getElementById('btnCalib').onclick=async()=>{if(await send('CALIBRATE')) log('🎯 Kalibrasi');};
 
 /* ===== MONITOR ===== */
-document.getElementById('btnClearMon').onclick = ()=>{
+document.getElementById('btnClearMon').onclick=()=>{
   document.getElementById('monitor').textContent='Belum ada data...';
 };
 </script>
